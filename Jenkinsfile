@@ -51,7 +51,7 @@ pipeline {
 
     post {
         success {
-            echo 'Application deployed successfully!'
+            echo 'Application deployed successfully! sakhi'
         }
 
         failure {
