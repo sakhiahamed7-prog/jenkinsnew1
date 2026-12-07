@@ -6,40 +6,56 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Getting source code from GitHub'
+                echo 'Getting code from GitHub'
                 checkout scm
             }
         }
 
         stage('Compile') {
             steps {
-                echo 'Compiling Java Application'
-                sh 'javac HelloWorld.java'
+                echo 'Compiling Java code'
+                sh 'javac --add-modules jdk.httpserver HelloWorld.java'
             }
         }
 
         stage('Test') {
             steps {
-                echo 'Checking generated class file'
+                echo 'Checking class file'
                 sh 'ls -l HelloWorld.class'
             }
         }
 
-        stage('Run') {
+        stage('Deploy') {
             steps {
-                echo 'Running Java Application'
-                sh 'java HelloWorld'
+                echo 'Deploying Java application'
+
+                sh '''
+                if [ -f /tmp/helloworld-app.pid ]; then
+                    kill $(cat /tmp/helloworld-app.pid) || true
+                    sleep 2
+                fi
+
+                nohup java --add-modules jdk.httpserver HelloWorld \
+                    > /tmp/helloworld-app.log 2>&1 \
+                    < /dev/null &
+
+                echo $! > /tmp/helloworld-app.pid
+
+                sleep 2
+
+                curl -f http://127.0.0.1:8081/
+                '''
             }
         }
     }
 
     post {
         success {
-            echo 'Java CI Pipeline Successful!'
+            echo 'Application deployed successfully!'
         }
 
         failure {
-            echo 'Java CI Pipeline Failed!'
+            echo 'Deployment failed!'
         }
     }
 }
